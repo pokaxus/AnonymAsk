@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h1>Lobby - Escanea para jugar</h1>
+    <div id="qrcode"></div>
+    <ul id="lista"></ul>
+    <button onclick="socket.emit('empezar')">Empezar Juego</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        
+        socket.on('mostrar_qr', (url) => {
+            document.getElementById("qrcode").innerHTML = ""; 
+            new QRCode(document.getElementById("qrcode"), url);
+        });
+
+        socket.on('new_player', (name) => {
+            document.getElementById('lista').innerHTML += `<li>${name} ha entrado</li>`;
+        });
+
+        socket.on('mostrar_pregunta', (p) => {
+            document.body.innerHTML = `<h1>${p.texto}</h1><h3>Esperando respuestas...</h3>`;
+        });
+
+        socket.on('resultado', (data) => {
+            document.body.innerHTML = `<h1>${data.p}</h1><h2>${data.detalles}</h2>`;
+        });
+
+        socket.on('fin', () => {
+            document.body.innerHTML = `<h1>¡Fin del juego!</h1>`;
+        });
+    </script>
+</body>
+</html>

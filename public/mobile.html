@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h3>Introduce tu nombre</h3>
+    <input type="text" id="nombre">
+    <button onclick="entrar()">Jugar</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        
+        function entrar() {
+            const name = document.getElementById('nombre').value;
+            socket.emit('join', name);
+            document.body.innerHTML = "<h3>¡Conectado! Mira la pantalla.</h3>";
+        }
+
+        socket.on('pedir_preguntas', () => {
+            document.body.innerHTML = `
+                <h3>Escribe tu pregunta</h3>
+                <input type="text" id="preg"><br><br>
+                <select id="tipo" onchange="document.getElementById('opts').style.display = this.value === 'opciones' ? 'block' : 'none'">
+                    <option value="numerico">Numérico</option>
+                    <option value="booleano">Sí/No</option>
+                    <option value="texto">Texto libre</option>
+                    <option value="opciones">Opciones (separadas por coma)</option>
+                </select><br><br>
+                <input type="text" id="opts" style="display:none;" placeholder="Opción 1, Opción 2"><br>
+                <button onclick="enviarP()">Enviar</button>
+            `;
+        });
+
+        function enviarP() {
+            let p = {
+                texto: document.getElementById('preg').value,
+                tipo: document.getElementById('tipo').value,
+                opciones: document.getElementById('opts').value.split(',')
+            };
+            socket.emit('enviar_pregunta', p);
+            document.body.innerHTML = '<h3>Esperando a los demás...</h3>';
+        }
+
+        socket.on('mostrar_pregunta', (p) => {
+            let html = `<h3>${p.texto}</h3>`;
+            
+            if (p.tipo === 'numerico') {
+                html += `<input type="number" id="resp"><br><br><button onclick="resp(document.getElementById('resp').value)">Enviar</button>`;
+            } else if (p.tipo === 'texto') {
+                html += `<input type="text" id="resp"><br><br><button onclick="resp(document.getElementById('resp').value)">Enviar</button>`;
+            } else if (p.tipo === 'booleano') {
+                html += `<button onclick="resp('Sí')">Sí</button> <button onclick="resp('No')">No</button>`;
+            } else if (p.tipo === 'opciones') {
+                p.opciones.forEach(o => {
+                    html += `<button onclick="resp('${o.trim()}')">${o.trim()}</button> <br><br>`;
+                });
+            }
+            
+            document.body.innerHTML = html;
+        });
+
+        function resp(valor) {
+            socket.emit('enviar_respuesta', valor);
+            document.body.innerHTML = '<h3>Enviado. Mira la pantalla.</h3>';
+        }
+    </script>
+</body>
+</html>
